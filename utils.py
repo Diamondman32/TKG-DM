@@ -21,6 +21,8 @@ def channel_mean_shift(z_T: torch.Tensor, target_shift: float = 0.11) -> torch.T
     Apply channel mean shift for color guidance.
     For channels 1 and 2, gradually shift the values until the target positive ratio is reached.
     """
+    if target_shift == 0:
+        return z_T.clone()
     z_T_star = z_T.clone()
     for c in [1, 2]:
         channel = z_T[:, c, :, :]
@@ -58,13 +60,12 @@ def create_2d_gaussian(height, width, std_dev, center_x=0, center_y=0):
     gaussian = gaussian.unsqueeze(0).unsqueeze(0)
     return gaussian
 
-def tkg_noise(latents: torch.Tensor, device: str) -> torch.Tensor:
+def tkg_noise(latents: torch.Tensor, device: str, sigma: float = 0.5, shift: float = 0.07, center = (0.0, 0.0)):
     """
     Apply noise processing to latent variables based on the tkg method.
     """
-    from utils import channel_mean_shift, create_2d_gaussian
-    z_T_star = channel_mean_shift(latents)
-    mask = create_2d_gaussian(height=latents.shape[2], width=latents.shape[3], std_dev=0.5)
+    z_T_star = channel_mean_shift(latents, shift)
+    mask = create_2d_gaussian(latents.shape[2], latents.shape[3], sigma, *center)
     mask = torch.nn.functional.interpolate(mask, size=(latents.shape[2], latents.shape[3]), mode='bilinear', align_corners=False)
     mask = mask.expand(-1, latents.shape[1], -1, -1)
     mask = mask.to(device).to(torch.float16)

@@ -1,7 +1,9 @@
 # pipeline.py
+import os
 import torch
 from diffusers import AutoPipelineForText2Image, DDIMScheduler
-from config import MODEL_ID
+
+from config import *
 from utils import set_random_seed, tkg_noise
 
 class StableDiffusionGenerator:
@@ -62,10 +64,37 @@ class StableDiffusionGenerator:
             with torch.no_grad():
                 image = self.pipe(
                     prompt=prompt + active_prompts,
-                    negative_prompts=negative_prompts,
+                    negative_prompt=negative_prompts,
                     latents=latents,
                     num_inference_steps=steps,
                     guidance_scale=guidance_scale,
                 ).images[0]
             generated_images.append(image)
         return prompts, generated_images
+    
+    def run_trials(self):
+        os.makedirs(OUT_DIR, exist_ok=True)
+
+        for seed in SEEDS:
+            for ki, (key, prompt) in enumerate(PROMPTS.items()):
+                for pi, prompt in enumerate(prompt):
+                    set_random_seed(10000 * seed + 100 * ki + pi)
+                    latent_size = 128
+                    latents = torch.randn((1, 4, latent_size, latent_size), device=self.device, dtype=torch.float16)
+                    for sigma in SIGMAS:
+                        for shift in SHIFTS:
+                            # Ex: outputs/trials/cat_1_s0.25_k0.07_seed1234.png
+                            path = f"{OUT_DIR}/{key}_{pi}_s{sigma:.2f}_k{shift:.2f}_seed{seed}.png"
+                            if os.path.exists(path):
+                                continue
+                            latents = tkg_noise(latents, self.device, sigma, shift)
+                            with torch.no_grad():
+                                image = self.pipe(
+                                    prompt=prompt + ACTIVE_PROMPTS,
+                                    negative_prompt=NEGATIVE_PROMPTS,
+                                    latents=latents,
+                                    num_inference_steps=STEPS,
+                                    guidance_scale=7.5,
+                                ).images[0]
+                            image.save(path)
+                            print(path, flush=True)

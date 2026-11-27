@@ -1,3 +1,23 @@
 MODEL_ID = "stabilityai/stable-diffusion-xl-base-1.0"
 DEFAULT_DEVICE = "cuda:0"
 METHODS = ["gbp", "tkg"]
+
+OUT_DIR = "outputs/trials"
+SIGMAS = [0.15, 0.25, 0.35, 0.5, 0.75]
+SHIFTS = [0.0, 0.03, 0.07, 0.11, 0.15, 0.20]
+SEEDS = [1234, 8523, 3011]
+STEPS = 50
+ACTIVE_PROMPTS = ", realistic, photo-realistic, 4K, high resolution, high quality"
+NEGATIVE_PROMPTS = "background, character, cartoon, anime, text, fail, low resolution"
+
+# keys are COCO class names which YOLO can check
+PROMPTS = {
+    "cat":      ["a gray british shorthair cat", "an orange tabby cat sitting", "a black cat standing"],
+    "dog":      ["a golden retriever dog", "a small corgi dog", "a black labrador dog"],
+    "cup":      ["a white ceramic coffee cup", "a red mug", "a glass teacup"],
+    "bottle":   ["a glass water bottle", "a blue plastic bottle", "a wine bottle"],
+    "chair":    ["a wooden chair", "a red armchair", "a modern office chair"],
+    "apple":    ["a red apple", "a yellow apple", "an apple with a leaf"],
+    "banana":   ["a ripe yellow banana", "a bunch of bananas", "a single banana"],
+    "backpack": ["a blue hiking backpack", "a black school backpack", "a red backpack"],
+}

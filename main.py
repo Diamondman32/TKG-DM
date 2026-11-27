@@ -3,6 +3,7 @@ import argparse
 from config import METHODS
 from pipeline import StableDiffusionGenerator
 
+
 def parse_args():
     parser = argparse.ArgumentParser(description="A program for creating greenback images using diverse techniques")
     parser.add_argument("--method", type=str, choices=METHODS, default="gbp", help="Choose the generation technique (e.g., gbp, tkg)")
@@ -15,29 +16,31 @@ def main():
     device = f"cuda:{args.device}"
     generator = StableDiffusionGenerator(method=args.method, device=device, seed=args.seed)
 
-    base_prompts = [
-        "young woman with virtual reality glasses sitting in armchair",
-        "yellow lemon and slice",
-        "gray cat british shorthair",
-        "vintage golden trumpet making music concept",
-        "set of many business people"
-    ]
-    active_prompts = ', realistic, photo-realistic, 4K, high resolution, high quality'
-    negative_prompts = 'background, character, cartoon, anime, text, fail, low resolution'
+    # base_prompts = [
+    #     "young woman with virtual reality glasses sitting in armchair",
+    #     "yellow lemon and slice",
+    #     "gray cat british shorthair",
+    #     "vintage golden trumpet making music concept",
+    #     "set of many business people"
+    # ]
+    # active_prompts = ', realistic, photo-realistic, 4K, high resolution, high quality'
+    # negative_prompts = 'background, character, cartoon, anime, text, fail, low resolution'
 
-    prompts, generated_images = generator.generate_images(
-        base_prompts=base_prompts,
-        active_prompts=active_prompts,
-        negative_prompts=negative_prompts,
-    )
+    generator.run_trials()
 
-    output_dir = os.path.join("outputs", "sdxl", args.method, str(args.seed))
-    os.makedirs(output_dir, exist_ok=True)
-    print("Output directory:", output_dir)
+    # prompts, generated_images = generator.generate_images(
+    #     base_prompts=base_prompts,
+    #     active_prompts=active_prompts,
+    #     negative_prompts=negative_prompts,
+    # )
 
-    for prompt, img in zip(prompts, generated_images):
-        filename = f"{prompt.replace(' ', '_')[:10]}.png"
-        img.save(os.path.join(output_dir, filename))
+    # output_dir = os.path.join("outputs", "sdxl", args.method, str(args.seed))
+    # os.makedirs(output_dir, exist_ok=True)
+    # print("Output directory:", output_dir)
+
+    # for prompt, img in zip(prompts, generated_images):
+    #     filename = f"{prompt.replace(' ', '_')[:10]}.png"
+    #     img.save(os.path.join(output_dir, filename))
 
 if __name__ == "__main__":
     main()
