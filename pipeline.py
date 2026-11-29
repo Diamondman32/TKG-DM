@@ -57,10 +57,10 @@ class StableDiffusionGenerator:
         generated_images = []
         for prompt in prompts:
             # Reset the random seed each time to ensure reproducibility
-            set_random_seed(self.seed)
+            _ = set_random_seed(self.seed)
             latents = torch.randn((1, 4, latent_size, latent_size), device=self.device, dtype=torch.float16)
             if self.use_tkg:
-                latents = tkg_noise(latents, self.device)
+                latents = tkg_noise(latents)
             with torch.no_grad():
                 image = self.pipe(
                     prompt=prompt + active_prompts,
@@ -76,23 +76,23 @@ class StableDiffusionGenerator:
         os.makedirs(OUT_DIR, exist_ok=True)
 
         for seed in SEEDS:
-            for ki, (key, prompt) in enumerate(PROMPTS.items()):
-                for pi, prompt in enumerate(prompt):
-                    set_random_seed(10000 * seed + 100 * ki + pi)
+            for ki, (key, prompts) in enumerate(PROMPTS.items()):
+                for pi, prompt in enumerate(prompts):
+                    g = set_random_seed(10000 * seed + 100 * ki + pi)
                     latent_size = 128
-                    latents = torch.randn((1, 4, latent_size, latent_size), device=self.device, dtype=torch.float16)
+                    latents = torch.randn((1, 4, latent_size, latent_size), device=self.device, dtype=torch.float16, generator=g)
                     for sigma in SIGMAS:
                         for shift in SHIFTS:
                             # Ex: outputs/trials/cat_1_s0.25_k0.07_seed1234.png
                             path = f"{OUT_DIR}/{key}_{pi}_s{sigma:.2f}_k{shift:.2f}_seed{seed}.png"
                             if os.path.exists(path):
                                 continue
-                            latents = tkg_noise(latents, self.device, sigma, shift)
+                            new_latents = tkg_noise(latents, sigma, shift)
                             with torch.no_grad():
                                 image = self.pipe(
                                     prompt=prompt + ACTIVE_PROMPTS,
                                     negative_prompt=NEGATIVE_PROMPTS,
-                                    latents=latents,
+                                    latents=new_latents,
                                     num_inference_steps=STEPS,
                                     guidance_scale=7.5,
                                 ).images[0]

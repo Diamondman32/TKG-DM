@@ -11,6 +11,7 @@ def set_random_seed(seed: int = 42):
     np.random.seed(seed)
     torch.backends.cudnn.deterministic = True
     torch.backends.cudnn.benchmark = False
+    return torch.Generator("cpu").manual_seed(seed)
 
 def calculate_positive_ratio(tensor: torch.Tensor) -> torch.Tensor:
     """Calculate the ratio of positive values in the tensor."""
@@ -23,7 +24,7 @@ def channel_mean_shift(z_T: torch.Tensor, target_shift: float = 0.11) -> torch.T
     """
     if target_shift == 0:
         return z_T.clone()
-    z_T_star = z_T.clone()
+    z_T_star = z_T.clone().float()
     for c in [1, 2]:
         channel = z_T[:, c, :, :]
         initial_ratio = calculate_positive_ratio(channel)
@@ -39,8 +40,8 @@ def create_2d_gaussian(height, width, std_dev, center_x=0, center_y=0):
     """
     device = "cuda" if torch.cuda.is_available() else "cpu"
 
-    y = torch.linspace(-1, 1, height // 8, device=device)
-    x = torch.linspace(-1, 1, width // 8, device=device)
+    y = torch.linspace(-1, 1, height, device=device)
+    x = torch.linspace(-1, 1, width, device=device)
     y_grid, x_grid = torch.meshgrid(y, x, indexing="ij")
 
     x_grid = x_grid - center_x
@@ -51,14 +52,13 @@ def create_2d_gaussian(height, width, std_dev, center_x=0, center_y=0):
     gaussian = gaussian.unsqueeze(0).unsqueeze(0)
     return gaussian
 
-def tkg_noise(latents: torch.Tensor, device: str, sigma: float = 0.5, shift: float = 0.07, center = (0.0, 0.0)):
+def tkg_noise(latents: torch.Tensor, sigma: float = 0.5, shift: float = 0.07, center = (0.0, 0.0)):
     """
     Apply noise processing to latent variables based on the tkg method.
     """
     z_T_star = channel_mean_shift(latents, shift)
     mask = create_2d_gaussian(latents.shape[2], latents.shape[3], sigma, *center)
-    mask = torch.nn.functional.interpolate(mask, size=(latents.shape[2], latents.shape[3]), mode='bilinear', align_corners=False)
     mask = mask.expand(-1, latents.shape[1], -1, -1)
-    mask = mask.to(device).to(torch.float16)
+    mask = mask.to(latents.dtype)
     latents = mask * latents + (1 - mask) * z_T_star
     return latents
