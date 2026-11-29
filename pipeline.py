@@ -80,7 +80,7 @@ class StableDiffusionGenerator:
                 for pi, prompt in enumerate(prompts):
                     g = set_random_seed(10000 * seed + 100 * ki + pi)
                     latent_size = 128
-                    latents = torch.randn((1, 4, latent_size, latent_size), device=self.device, dtype=torch.float16, generator=g)
+                    latents = torch.randn((1, 4, latent_size, latent_size), dtype=torch.float16, generator=g)
                     for sigma in SIGMAS:
                         for shift in SHIFTS:
                             # Ex: outputs/trials/cat_1_s0.25_k0.07_seed1234.png

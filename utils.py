@@ -29,17 +29,15 @@ def channel_mean_shift(z_T: torch.Tensor, target_shift: float = 0.11) -> torch.T
         channel = z_T[:, c, :, :]
         initial_ratio = calculate_positive_ratio(channel)
         target_ratio = min(initial_ratio.item() + target_shift, 0.999)
-        z_T_star[:, c, :, :] = channel - torch.quantile(channel.flatten(), 1 - target_ratio)
+        z_T_star[:, c, :, :] = channel - torch.quantile(channel.flatten().float(), 1 - target_ratio)
     return z_T_star.to(z_T.dtype)
 
-def create_2d_gaussian(height, width, std_dev, center_x=0, center_y=0):
+def create_2d_gaussian(height, width, std_dev, device, center_x=0, center_y=0):
     """
     Create a 2D Gaussian distribution where the center (center_x, center_y) is 1 and the periphery gradually decays towards 0.
     Coordinates are normalized in the range [-1, 1] using the specified standard deviation (std_dev).
-    Returns a tensor with shape (1, 1, height//8, width//8).
+    Returns a tensor with shape (1, 1, height, width).
     """
-    device = "cuda" if torch.cuda.is_available() else "cpu"
-
     y = torch.linspace(-1, 1, height, device=device)
     x = torch.linspace(-1, 1, width, device=device)
     y_grid, x_grid = torch.meshgrid(y, x, indexing="ij")
@@ -57,7 +55,7 @@ def tkg_noise(latents: torch.Tensor, sigma: float = 0.5, shift: float = 0.07, ce
     Apply noise processing to latent variables based on the tkg method.
     """
     z_T_star = channel_mean_shift(latents, shift)
-    mask = create_2d_gaussian(latents.shape[2], latents.shape[3], sigma, *center)
+    mask = create_2d_gaussian(latents.shape[2], latents.shape[3], sigma, latents.device, *center)
     mask = mask.expand(-1, latents.shape[1], -1, -1)
     mask = mask.to(latents.dtype)
     latents = mask * latents + (1 - mask) * z_T_star
