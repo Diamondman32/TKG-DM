@@ -27,18 +27,9 @@ def channel_mean_shift(z_T: torch.Tensor, target_shift: float = 0.11) -> torch.T
     for c in [1, 2]:
         channel = z_T[:, c, :, :]
         initial_ratio = calculate_positive_ratio(channel)
-        target_ratio = initial_ratio + target_shift
-
-        delta = 0.0
-        while True:
-            shifted = channel + delta
-            current_ratio = calculate_positive_ratio(shifted)
-            if current_ratio >= target_ratio:
-                break
-            delta += 0.01
-
-        z_T_star[:, c, :, :] = shifted
-    return z_T_star
+        target_ratio = min(initial_ratio.item() + target_shift, 0.999)
+        z_T_star[:, c, :, :] = channel - torch.quantile(channel.flatten(), 1 - target_ratio)
+    return z_T_star.to(z_T.dtype)
 
 def create_2d_gaussian(height, width, std_dev, center_x=0, center_y=0):
     """
