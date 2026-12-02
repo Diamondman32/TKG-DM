@@ -15,7 +15,7 @@ class StableDiffusionGenerator:
         - seed: random seed for reproducibility
         """
         self.method = method
-        self.use_tkg = (self.method == "tkg")
+        self.use_tkg = self.method in ("tkg", "tkg_sa")
         self.device = device
         self.seed = seed
         self.pipe = self.initialize_pipeline()
@@ -60,7 +60,7 @@ class StableDiffusionGenerator:
             _ = set_random_seed(self.seed)
             latents = torch.randn((1, 4, latent_size, latent_size), device=self.device, dtype=torch.float16)
             if self.use_tkg:
-                latents = tkg_noise(latents)
+                latents = tkg_noise(latents, shift="auto") if self.method == "tkg_sa" else tkg_noise(latents)
             with torch.no_grad():
                 image = self.pipe(
                     prompt=prompt + active_prompts,
@@ -93,6 +93,38 @@ class StableDiffusionGenerator:
                                     prompt=prompt + ACTIVE_PROMPTS,
                                     negative_prompt=NEGATIVE_PROMPTS,
                                     latents=new_latents,
+                                    num_inference_steps=STEPS,
+                                    guidance_scale=7.5,
+                                ).images[0]
+                            image.save(path)
+                            print(path, flush=True)
+
+    def run_comparison(self, fixed_shift: float = 0.07):
+        """
+        Same prompts/seeds/sigmas as run_trials, but compares the paper's fixed shift
+        against the size-aware shift. Files use the same naming pattern as run_trials,
+        so evaluate.py can score them:
+            {OUT_DIR}_compare/fixed/..._k0.07_...png
+            {OUT_DIR}_compare/auto/..._k0.06_...png
+        """
+        from utils import size_aware_shift
+        for seed in SEEDS:
+            for ki, (key, prompts) in enumerate(PROMPTS.items()):
+                for pi, prompt in enumerate(prompts):
+                    g = set_random_seed(10000 * seed + 100 * ki + pi)
+                    latents = torch.randn((1, 4, 128, 128), dtype=torch.float16, generator=g)
+                    for sigma in SIGMAS:
+                        for tag, shift in (("fixed", fixed_shift), ("auto", size_aware_shift(sigma))):
+                            d = f"{OUT_DIR}_compare/{tag}"
+                            os.makedirs(d, exist_ok=True)
+                            path = f"{d}/{key}_{pi}_s{sigma:.2f}_k{shift:.2f}_seed{seed}.png"
+                            if os.path.exists(path):
+                                continue
+                            with torch.no_grad():
+                                image = self.pipe(
+                                    prompt=prompt + ACTIVE_PROMPTS,
+                                    negative_prompt=NEGATIVE_PROMPTS,
+                                    latents=tkg_noise(latents, sigma, shift),
                                     num_inference_steps=STEPS,
                                     guidance_scale=7.5,
                                 ).images[0]

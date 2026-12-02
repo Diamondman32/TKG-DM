@@ -9,7 +9,7 @@ from skimage.color import rgb2lab
 from ultralytics import YOLO
 from config import PROMPTS, OUT_DIR
 
-OUT_DIR = Path(__file__).parent / "trials"
+OUT_DIR = Path("outputs/trials_compare/fixed")
 
 dev = "cuda"
 FG_DILATE = 15                                    # px; excludes edge fringe from "background"

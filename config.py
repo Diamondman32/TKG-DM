@@ -1,6 +1,6 @@
 MODEL_ID = "stabilityai/stable-diffusion-xl-base-1.0"
 DEFAULT_DEVICE = "cuda:0"
-METHODS = ["gbp", "tkg"]
+METHODS = ["gbp", "tkg", "tkg_sa"]  # tkg_sa = TKG-DM with size-aware shift
 
 OUT_DIR = "outputs/trials"
 SIGMAS = [0.15, 0.25, 0.35, 0.5, 0.75]
@@ -20,4 +20,5 @@ PROMPTS = {
     "apple":    ["a red apple", "a yellow apple", "an apple with a leaf"],
     "banana":   ["a ripe yellow banana", "a bunch of bananas", "a single banana"],
     "backpack": ["a blue hiking backpack", "a black school backpack", "a red backpack"],
+    "skittles": ["a man eating tums like skittles", "a man eating skittles like tums"],
 }

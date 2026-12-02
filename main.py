@@ -9,6 +9,8 @@ def parse_args():
     parser.add_argument("--method", type=str, choices=METHODS, default="gbp", help="Choose the generation technique (e.g., gbp, tkg)")
     parser.add_argument("--device", type=int, default=0, help="Index of the CUDA GPU to be used")
     parser.add_argument("--seed", type=int, default=1234, help="Seed for random number generation to ensure reproducibility")
+    parser.add_argument("--mode", type=str, choices=["trials", "compare"], default="trials",
+                        help="trials: full sigma x shift sweep; compare: fixed 0.07 shift vs size-aware shift")
     return parser.parse_args()
 
 def main():
@@ -26,7 +28,10 @@ def main():
     # active_prompts = ', realistic, photo-realistic, 4K, high resolution, high quality'
     # negative_prompts = 'background, character, cartoon, anime, text, fail, low resolution'
 
-    generator.run_trials()
+    if args.mode == "compare":
+        generator.run_comparison()
+    else:
+        generator.run_trials()
 
     # prompts, generated_images = generator.generate_images(
     #     base_prompts=base_prompts,
