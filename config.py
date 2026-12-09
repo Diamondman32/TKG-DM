@@ -4,8 +4,8 @@ METHODS = ["gbp", "tkg", "tkg_sa"]  # tkg_sa = TKG-DM with size-aware shift
 
 # Generation
 OUT_DIR = "outputs/trials"
-SIGMAS = [0.15, 0.25, 0.35, 0.5, 0.75]
-SHIFTS = [0.0, 0.03, 0.07, 0.11, 0.15, 0.20]
+SIGMAS = [0.05, 0.1, 0.15, 0.25, 0.5, 0.75]
+SHIFTS = [0.0, 0.06, 0.07, 0.08, 0.09, 0.10, 0.11, 0.12]
 SEEDS = [1234, 8523, 3011]
 STEPS = 50
 ACTIVE_PROMPTS = ", realistic, photo-realistic, 4K, high resolution, high quality"
@@ -29,3 +29,4 @@ MIN_PRESENT_RATE = 0.80
 REF_LAB_COLOR = [0, 177, 64]
 DE_MAX = 25
 BLEED_MAX = 0.2
+MAX_STD = 10

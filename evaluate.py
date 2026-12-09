@@ -77,7 +77,7 @@ def evaluate(output_dir, dev):
 
     df = pd.DataFrame(rows)
     df["present"] = df.yolo_conf >= YOLO_THRESH
-    df["success"] = df.present & (df.color_error < DE_MAX) & (df.color_bleed < BLEED_MAX)
+    df["success"] = df.present & (df.color_error < DE_MAX) & (df.color_bleed < BLEED_MAX) & (bg_std < MAX_STD)
     df.to_csv(f"results_{output_name}.csv", index=False)
 
     metrics = {
