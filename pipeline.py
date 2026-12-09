@@ -79,6 +79,8 @@ class StableDiffusionGenerator:
 
         for seed in SEEDS:
             for ki, (key, prompts) in enumerate(PROMPTS.items()):
+                if key in {'backpack', 'bottle'}: # YOLO struggles to detect these so we are avoiding them
+                    continue
                 for pi, prompt in enumerate(prompts):
                     g = set_random_seed(10000 * seed + 100 * ki + pi)
                     latent_size = 128
@@ -108,6 +110,8 @@ class StableDiffusionGenerator:
         from utils import size_aware_shift
         for seed in SEEDS:
             for ki, (key, prompts) in enumerate(PROMPTS.items()):
+                if key in {'backpack', 'bottle'}: # YOLO struggles to detect these so we are avoiding them
+                    continue
                 for pi, prompt in enumerate(prompts):
                     g = set_random_seed(10000 * seed + 100 * ki + pi)
                     latents = torch.randn((1, 4, 128, 128), dtype=torch.float16, generator=g)

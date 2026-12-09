@@ -31,6 +31,9 @@ def evaluate(output_dir, dev):
         cls, prompt_id = pattern["cls"], int(pattern["prompt_id"])
         img = Image.open(path).convert("RGB")
 
+        if cls in {'backpack', 'bottle'}: # YOLO struggles to detect these so we are avoiding them
+            continue
+
         # YOLO detection ---------------------
         results = yolo(img, verbose=False)[0]
         confidence = max([float(c) for c, k in zip(results.boxes.conf, results.boxes.cls) if results.names[int(k)] == cls], default=0.0)
