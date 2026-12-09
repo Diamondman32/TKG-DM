@@ -6,3 +6,6 @@ outputs/
 
 # Python のバイトコードファイルを無視
 *.pyc
+
+.venv/
+.vscode/

@@ -1,5 +1,3 @@
-# utils.py
-import os
 import numpy as np
 from PIL import Image
 import torch
@@ -50,10 +48,6 @@ def create_2d_gaussian(height, width, std_dev, device, center_x=0, center_y=0):
     gaussian = gaussian.unsqueeze(0).unsqueeze(0)
     return gaussian
 
-# ---- size-aware color shift -------------------------------------------------
-# Fitted to best_shift_per_sigma.csv (min color_err s.t. presence >= 0.80):
-#   sigma 0.15 -> 0.06,  sigma >= 0.25 -> 0.09 (plateau).
-# Small masks get a weaker shift; once the mask is big enough the shift saturates.
 SA_SIGMA_LO, SA_SHIFT_LO = 0.15, 0.06
 SA_SIGMA_HI, SA_SHIFT_HI = 0.25, 0.09
 

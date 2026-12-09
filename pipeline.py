@@ -1,4 +1,3 @@
-# pipeline.py
 import os
 import torch
 from diffusers import AutoPipelineForText2Image, DDIMScheduler
@@ -73,6 +72,9 @@ class StableDiffusionGenerator:
         return prompts, generated_images
     
     def run_trials(self):
+        """
+        Runs trials that generate images for each seed, prompt, sigma, and shift in config.py
+        """
         os.makedirs(OUT_DIR, exist_ok=True)
 
         for seed in SEEDS:
@@ -101,11 +103,7 @@ class StableDiffusionGenerator:
 
     def run_comparison(self, fixed_shift: float = 0.07):
         """
-        Same prompts/seeds/sigmas as run_trials, but compares the paper's fixed shift
-        against the size-aware shift. Files use the same naming pattern as run_trials,
-        so evaluate.py can score them:
-            {OUT_DIR}_compare/fixed/..._k0.07_...png
-            {OUT_DIR}_compare/auto/..._k0.06_...png
+        Compares the paper's fixed shift against our size-aware shift.
         """
         from utils import size_aware_shift
         for seed in SEEDS:
