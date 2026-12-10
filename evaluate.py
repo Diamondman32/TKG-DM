@@ -19,7 +19,6 @@ def evaluate(dev, compare: bool):
     preprocessing = transforms.Compose([transforms.Resize((1024, 1024)), transforms.ToTensor(),
                             transforms.Normalize([0.485, 0.456, 0.406], [0.229, 0.224, 0.225])])
     yolo = YOLO("yolo11m.pt")
-    yolo.predict()
     clip_id = "openai/clip-vit-large-patch14"
     clip, clip_proc = CLIPModel.from_pretrained(clip_id).to(dev).float().eval(), CLIPProcessor.from_pretrained(clip_id)
 
