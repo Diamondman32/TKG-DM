@@ -9,7 +9,7 @@ def parse_args():
     parser.add_argument("--method", type=str, choices=METHODS, default="tkg", help="Choose the generation technique (e.g., gbp, tkg)")
     parser.add_argument("--device", type=int, default=0, help="Index of the CUDA GPU to be used")
     parser.add_argument("--mode", type=str, choices=["trials", "compare"], default="trials",
-                        help="trials: full sigma x shift sweep + evaluation; compare: fixed 0.07 shift vs size-aware shift")
+                        help="trials: full sigma x shift sweep + evaluation; compare: fixed 0.07 shift vs size-aware shift + evaluation")
     parser.add_argument("--no-generate", action="store_true", help="Skip generation step and evaluate existing images")
     return parser.parse_args()
 

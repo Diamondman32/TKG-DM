@@ -46,7 +46,7 @@ def score_imgs(dev, file_pattern, ref_lab, birefnet, preprocessing, yolo, clip, 
             continue
 
         # YOLO detection ---------------------
-        results = yolo(img, device=dev, verbose=False)[0]
+        results = yolo(img, verbose=False)[0]
         confidence = max([float(c) for c, k in zip(results.boxes.conf, results.boxes.cls) if results.names[int(k)] == cls], default=0.0)
         class_id = next(k for k, v in results.names.items() if v == cls)
         num_detected = int(((results.boxes.conf >= YOLO_THRESH) & (results.boxes.cls == class_id)).sum())
