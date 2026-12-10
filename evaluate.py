@@ -37,7 +37,8 @@ def evaluate(output_dir, dev):
         # YOLO detection ---------------------
         results = yolo(img, verbose=False)[0]
         confidence = max([float(c) for c, k in zip(results.boxes.conf, results.boxes.cls) if results.names[int(k)] == cls], default=0.0)
-        num_detected = len(results[results.boxes.conf > YOLO_THRESH & results.boxes.cls == cls])
+        class_id = next(k for k, v in results.names.items() if v == cls)
+        num_detected = int(((results.boxes.conf >= YOLO_THRESH) & (results.boxes.cls == class_id)).sum())
 
         # BiRefNet  --------------------------
         with torch.no_grad():
