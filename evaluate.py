@@ -37,12 +37,13 @@ def evaluate(output_dir, dev):
         # YOLO detection ---------------------
         results = yolo(img, verbose=False)[0]
         confidence = max([float(c) for c, k in zip(results.boxes.conf, results.boxes.cls) if results.names[int(k)] == cls], default=0.0)
+        num_detected = len(results[results.boxes.conf > YOLO_THRESH & results.boxes.cls == cls])
 
         # BiRefNet  --------------------------
         with torch.no_grad():
             obj = birefnet(preprocessing(img).unsqueeze(0).to(dev))[-1].sigmoid()
 
-        obj = F.interpolate(obj) > 0.5
+        obj = F.interpolate(obj, size=img.size[::-1], mode="bilinear") > 0.5
         orig_obj = obj[0, 0].cpu().numpy()
         obj_fraction = obj.float().mean().item()
         obj = F.max_pool2d(obj.float(), 2 * FG_PADDING + 1, 1, FG_PADDING) > 0
@@ -71,13 +72,13 @@ def evaluate(output_dir, dev):
 
         rows.append(dict(cls=cls, prompt_idx=prompt_id, sigma=float(pattern["sigma"]), shift=float(pattern["shift"]),
                         seed=int(pattern["seed"]), yolo_confidence=confidence, fg_fraction=obj_fraction,
-                        bg_std=bg_std, color_error=color_error, color_bleed=obj_green, clip_s=clip_s))
+                        bg_std=bg_std, color_error=color_error, color_bleed=obj_green, clip_s=clip_s, num_detected=num_detected))
 
     assert rows, f"No images processed from {Path(output_dir).resolve()}"
 
     df = pd.DataFrame(rows)
-    df["present"] = df.yolo_conf >= YOLO_THRESH
-    df["success"] = df.present & (df.color_error < DE_MAX) & (df.color_bleed < BLEED_MAX) & (bg_std < MAX_STD)
+    df["present"] = df.yolo_confidence >= YOLO_THRESH
+    df["success"] = df.present & (df.color_error < DE_MAX) & (df.color_bleed < BLEED_MAX) & (df.bg_std < MAX_STD) & (df.num_detected == 1)
     df.to_csv(f"results_{output_name}.csv", index=False)
 
     metrics = {
