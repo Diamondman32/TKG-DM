@@ -1,8 +1,8 @@
 import argparse
+
 from config import *
 from pipeline import StableDiffusionGenerator
 from evaluate import evaluate
-
 
 def parse_args():
     parser = argparse.ArgumentParser(description="A program for creating greenback images using diverse techniques")
@@ -25,13 +25,13 @@ def main():
     if args.mode == "trials":
         if not (args.no_generate):
             generator.run_trials()
-        evaluate(OUT_DIR, device)
+        evaluate(device, False)
 
     if args.mode == "compare":
+        # trial data now stores all base images
         if not (args.no_generate):
-            generator.run_comparison(args.device)
-        evaluate("outputs/trials_compare/auto", device)
-        evaluate("outputs/trials_compare/fixed", device)
+            generator.run_comparison()
+        evaluate(device, True)
 
 if __name__ == "__main__":
     main()

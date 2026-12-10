@@ -1,9 +1,9 @@
 MODEL_ID = "stabilityai/stable-diffusion-xl-base-1.0"
 DEFAULT_DEVICE = "cuda:0"
-METHODS = ["gbp", "tkg", "tkg_sa"]  # tkg_sa = TKG-DM with size-aware shift
+METHODS = ["gbp", "tkg"]
 
 # Generation
-OUT_DIR = "outputs/trials"
+TRIALS_OUT_DIR = "outputs/trials"
 SIGMAS = [0.05, 0.1, 0.15, 0.25, 0.5, 0.75]
 SHIFTS = [0.0, 0.06, 0.07, 0.08, 0.09, 0.10, 0.11, 0.12]
 SEEDS = [1234, 8523, 3011]
@@ -23,10 +23,14 @@ PROMPTS = {
 }
 
 # Evaluation
+COMPARE_OUT_DIR = "outputs/compare"
 FG_PADDING = 15
 YOLO_THRESH = 0.25
-MIN_PRESENT_RATE = 0.80
 REF_LAB_COLOR = [0, 177, 64]
 DE_MAX = 25
 BLEED_MAX = 0.2
-MAX_STD = 10
+MAX_STD = 10 # reduce to 5?
+
+# Size-Aware Function
+SA_SIGMAS = [0.05, 0.10, 0.15, 0.25, 0.50, 0.75]
+SA_BEST_SHIFTS = [0.08, 0.08, 0.08, 0.07, 0.09, 0.12]

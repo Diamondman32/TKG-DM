@@ -14,7 +14,6 @@ class StableDiffusionGenerator:
         - seed: random seed for reproducibility
         """
         self.method = method
-        self.use_tkg = self.method in ("tkg", "tkg_sa")
         self.device = device
         self.seed = seed
         self.pipe = self.initialize_pipeline()
@@ -31,51 +30,50 @@ class StableDiffusionGenerator:
         ).to(self.device)
         return pipe
 
-    def generate_images(
-        self,
-        base_prompts: list,
-        active_prompts: str,
-        negative_prompts: str,
-        guidance_scale: float = 7.5,
-        latent_size: int = 128,
-        steps: int = 50
-    ):
-        """
-        Generate images based on the specified prompts.
-        - base_prompts: list of base prompts
-        - active_prompts: additional detailed prompts
-        - negative_prompts: prompts for elements to exclude
-        """
-        # Adjust prompts based on the chosen method
-        if self.use_tkg:
-            prompts = base_prompts
-        else:
-            gbp = "isolated on a solid green background"
-            prompts = [f"{prompt} {gbp}" for prompt in base_prompts]
+    # def generate_images(
+    #     self,
+    #     base_prompts: list,
+    #     active_prompts: str,
+    #     negative_prompts: str,
+    #     guidance_scale: float = 7.5,
+    #     latent_size: int = 128,
+    #     steps: int = 50
+    # ):
+    #     """
+    #     Generate images based on the specified prompts.
+    #     - base_prompts: list of base prompts
+    #     - active_prompts: additional detailed prompts
+    #     - negative_prompts: prompts for elements to exclude
+    #     """
+    #     # Adjust prompts based on the chosen method
+    #     if self.use_tkg:
+    #         prompts = base_prompts
+    #     else:
+    #         gbp = "isolated on a solid green background"
+    #         prompts = [f"{prompt} {gbp}" for prompt in base_prompts]
 
-        generated_images = []
-        for prompt in prompts:
-            # Reset the random seed each time to ensure reproducibility
-            _ = set_random_seed(self.seed)
-            latents = torch.randn((1, 4, latent_size, latent_size), device=self.device, dtype=torch.float16)
-            if self.use_tkg:
-                latents = tkg_noise(latents, shift="auto") if self.method == "tkg_sa" else tkg_noise(latents)
-            with torch.no_grad():
-                image = self.pipe(
-                    prompt=prompt + active_prompts,
-                    negative_prompt=negative_prompts,
-                    latents=latents,
-                    num_inference_steps=steps,
-                    guidance_scale=guidance_scale,
-                ).images[0]
-            generated_images.append(image)
-        return prompts, generated_images
+    #     generated_images = []
+    #     for prompt in prompts:
+    #         # Reset the random seed each time to ensure reproducibility
+    #         _ = set_random_seed(self.seed)
+    #         latents = torch.randn((1, 4, latent_size, latent_size), device=self.device, dtype=torch.float16)
+    #         latents = tkg_noise(latents)
+    #         with torch.no_grad():
+    #             image = self.pipe(
+    #                 prompt=prompt + active_prompts,
+    #                 negative_prompt=negative_prompts,
+    #                 latents=latents,
+    #                 num_inference_steps=steps,
+    #                 guidance_scale=guidance_scale,
+    #             ).images[0]
+    #         generated_images.append(image)
+    #     return prompts, generated_images
     
     def run_trials(self):
         """
         Runs trials that generate images for each seed, prompt, sigma, and shift in config.py
         """
-        os.makedirs(OUT_DIR, exist_ok=True)
+        os.makedirs(TRIALS_OUT_DIR, exist_ok=True)
 
         for seed in SEEDS:
             for ki, (key, prompts) in enumerate(PROMPTS.items()):
@@ -88,7 +86,7 @@ class StableDiffusionGenerator:
                     for sigma in SIGMAS:
                         for shift in SHIFTS:
                             # Ex: outputs/trials/cat_1_s0.25_k0.07_seed1234.png
-                            path = f"{OUT_DIR}/{key}_{pi}_s{sigma:.2f}_k{shift:.2f}_seed{seed}.png"
+                            path = f"{TRIALS_OUT_DIR}/{key}_{pi}_s{sigma:.2f}_k{shift:.2f}_seed{seed}.png"
                             if os.path.exists(path):
                                 continue
                             new_latents = tkg_noise(latents, sigma, shift)
@@ -110,16 +108,15 @@ class StableDiffusionGenerator:
         from utils import size_aware_shift
         for seed in SEEDS:
             for ki, (key, prompts) in enumerate(PROMPTS.items()):
-                if key in {'backpack', 'bottle'}: # YOLO struggles to detect these so we are avoiding them
+                if key in {'backpack', 'bottle'}: # YOLO struggles to detect these so we are avoiding them. They are actually there.
                     continue
                 for pi, prompt in enumerate(prompts):
                     g = set_random_seed(10000 * seed + 100 * ki + pi)
                     latents = torch.randn((1, 4, 128, 128), dtype=torch.float16, generator=g)
                     for sigma in SIGMAS:
-                        for tag, shift in (("fixed", fixed_shift), ("auto", size_aware_shift(sigma))):
-                            d = f"{OUT_DIR}_compare/{tag}"
-                            os.makedirs(d, exist_ok=True)
-                            path = f"{d}/{key}_{pi}_s{sigma:.2f}_k{shift:.2f}_seed{seed}.png"
+                        for path, shift in ((f"{TRIALS_OUT_DIR}", fixed_shift), (f"{COMPARE_OUT_DIR}", size_aware_shift(sigma))):
+                            os.makedirs(path, exist_ok=True)
+                            path = f"{path}/{key}_{pi}_s{sigma:.2f}_k{shift:.2f}_seed{seed}.png"
                             if os.path.exists(path):
                                 continue
                             with torch.no_grad():

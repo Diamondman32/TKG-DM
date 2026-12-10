@@ -2,6 +2,8 @@ import numpy as np
 from PIL import Image
 import torch
 
+from config import *
+
 def set_random_seed(seed: int = 42):
     """Set random seed for reproducibility."""
     torch.manual_seed(seed)
@@ -48,26 +50,16 @@ def create_2d_gaussian(height, width, std_dev, device, center_x=0, center_y=0):
     gaussian = gaussian.unsqueeze(0).unsqueeze(0)
     return gaussian
 
-SA_SIGMA_LO, SA_SHIFT_LO = 0.15, 0.06
-SA_SIGMA_HI, SA_SHIFT_HI = 0.25, 0.09
-
 def size_aware_shift(sigma: float) -> float:
     """
-    Map Gaussian mask size (sigma) to a channel-mean-shift strength.
-    Piecewise linear ramp from SA_SHIFT_LO at SA_SIGMA_LO to SA_SHIFT_HI at
-    SA_SIGMA_HI, clamped outside that range (no data support for extrapolating).
+    Interpolate best shift strength from our table of best shifts at sigmas.
     """
-    t = (sigma - SA_SIGMA_LO) / (SA_SIGMA_HI - SA_SIGMA_LO)
-    t = min(max(t, 0.0), 1.0)
-    return SA_SHIFT_LO + t * (SA_SHIFT_HI - SA_SHIFT_LO)
+    return np.interp(sigma, SA_SIGMAS, SA_BEST_SHIFTS)
 
 def tkg_noise(latents: torch.Tensor, sigma: float = 0.5, shift = 0.07, center = (0.0, 0.0)):
     """
-    Apply noise processing to latent variables based on the tkg method.
-    shift: float, or "auto" to choose it from sigma via size_aware_shift().
+    Apply noise processing to the latent.
     """
-    if shift == "auto":
-        shift = size_aware_shift(sigma)
     z_T_star = channel_mean_shift(latents, shift)
     mask = create_2d_gaussian(latents.shape[2], latents.shape[3], sigma, latents.device, *center)
     mask = mask.expand(-1, latents.shape[1], -1, -1)
